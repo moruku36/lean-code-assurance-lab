@@ -48,7 +48,7 @@ python3 -B scripts/check_reservation_workflow.py
 
 The normal command emits an all-local receipt only if all three implementations match. A missing compiler is inconclusive (exit 2, no receipt). For a lab where the toolchains live on different machines, `--capture-rust` records the Rust run and `--rust-evidence rust.json` checks that record against the exact input and source plus the Lean/Python/TypeScript runs. The latter is deliberately a distinct result (exit 3, no all-local receipt). Matching hashes bind the record to inputs and source; they do not independently authenticate a remote machine or prove how the record was produced.
 
-In the measured split-host run, each implementation matched the Lean oracle on 141 cases, including five out-of-range sums whose inputs are in range. A separate Rust CLI probe refused an input value outside the common domain. An exact-fill refusal and an overflowing addition that wraps were deliberately injected and detected. Check the [split-host verification report](../evidence/reservation-workflow-split-host.json) and [missing-Rust control](../evidence/reservation-workflow-missing-rust.json). The default three-toolchain run was not measured on one machine in this lab.
+In the measured split-host run, each implementation matched the Lean oracle on 141 cases, including five out-of-range sums whose inputs are in range. A separate Rust CLI probe refused an input value outside the common domain. An exact-fill refusal and an overflowing addition that wraps were deliberately injected and detected. Check the [split-host verification report](../evidence/reservation-workflow-split-host.json) and [missing-Rust control](../evidence/reservation-workflow-missing-rust.json). The first experiment did not run all three toolchains on one machine. The November 30 follow-up above did, on GitHub-hosted Windows.
 
 ## 日本語
 
@@ -67,4 +67,4 @@ FormalAgentLibやLeanEvolveは導入せず、固定の公開合成データで�
 
 予約の例では「実行手順」「Leanで検査した仕様」「3言語の実行結果」を分けます。3言語の結果がそろうだけでなく、すべてをLeanの実行可能な仕様と照合します。共通範囲は符号なし64ビット整数です。Rustで足し算が範囲を超える場合は拒否します。数学上の和はどの有効な定員より大きいので、Leanの仕様でも拒否になります。この試験は既存の任意精度の例を置き換えず、Rustのコード自体を証明したことにもなりません。
 
-Lean 4.19.0、Python 3.10以上、Node.js 24以上、`rustc` を同じ環境に用意し、`python3 -B scripts/check_reservation_workflow.py` を実行します。通常モードでは3言語が同じマシンで一致した場合だけ受領票を出します。今回はLean・Python・TypeScriptをクラウドで、RustをMac miniで実行し、同じソースと入力の記録を照合したところ、各141件が一致しました。足し算のオーバーフローを5件確認し、満杯ちょうどを拒む対照と桁あふれで値が巻き戻る対照も検出しました。一台での一括実行は未確認です。二台の照合は通常モードの合格とは別に扱います。
+Lean 4.19.0、Python 3.10以上、Node.js 24以上、`rustc` を同じ環境に用意し、`python3 -B scripts/check_reservation_workflow.py` を実行します。通常モードでは3言語が同じマシンで一致した場合だけ受領票を出します。今回はLean・Python・TypeScriptをクラウドで、RustをMac miniで実行し、同じソースと入力の記録を照合したところ、各141件が一致しました。足し算のオーバーフローを5件確認し、満杯ちょうどを拒む対照と桁あふれで値が巻き戻る対照も検出しました。この初回実験では一台での一括実行は未実施です。11月30日の追試では、GitHub Actionsの同じWindows環境で一括実行しました。二台の照合は通常モードの合格とは別に扱います。
