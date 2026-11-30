@@ -1,0 +1,96 @@
+name: Windows reservation proof pilot
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  windows-lean-rust-pilot:
+    if: github.head_ref == 'trial/lean-reviewed-claims-windows' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          auto-config: 'false'
+          use-github-cache: 'false'
+      - name: Verify original, proof rewrite and weakened statement
+        shell: pwsh
+        run: |
+          @'
+          import json
+          import shutil
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          
+          root = Path.cwd()
+          reviewed = r"""import Reservation
+          
+          example : forall (c u r : Nat), u + r ≤ c →
+              Reservation.reserve c u r = some (u + r) :=
+            @Reservation.accept_if_fits
+          
+          example : forall (c u r : Nat), (¬ u + r ≤ c) →
+              Reservation.reserve c u r = none :=
+            @Reservation.reject_if_exceeds
+          
+          example : forall (c u r n : Nat), Reservation.reserve c u r = some n → n ≤ c :=
+            @Reservation.accepted_within_capacity
+          """
+          def run(*args, cwd, ok=True):
+              p = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
+                                 encoding="utf-8", errors="replace", timeout=120)
+              if (p.returncode == 0) != ok:
+                  raise RuntimeError(f"{args}: {p.returncode}\n{p.stdout}\n{p.stderr}")
+              return p.stdout + p.stderr
+          
+          def replace_once(s, old, new):
+              if s.count(old) != 1:
+                  raise ValueError(f"reservation fixture changed: {old}")
+              return s.replace(old, new, 1)
+          
+          with tempfile.TemporaryDirectory(prefix="lean-reviewed-claims-") as directory:
+              temp = Path(directory)
+              for file in ("lean-toolchain", "lakefile.toml", "Oracle.lean", "Audit.lean", "Reservation.lean"):
+                  shutil.copyfile(root / file, temp / file)
+              candidate = temp / "Reservation.lean"
+              source = candidate.read_text(encoding="utf-8")
+              proof = replace_once(source, "exact if_pos h", "apply if_pos\n  exact h")
+              proof = replace_once(proof, "rw [accept_if_fits capacity used request fits] at accepted",
+                                   "unfold reserve at accepted\n    rw [if_pos fits] at accepted")
+              weaker = replace_once(proof, "(h : used + request ≤ capacity)",
+                                    "(h : used + request < capacity)")
+              weaker = replace_once(weaker, "apply if_pos\n  exact h", "exact if_pos (Nat.le_of_lt h)")
+              (temp / "ReviewedClaims.lean").write_text(reviewed, encoding="utf-8")
+              results = {}
+              for label, body in [("original", source), ("proof_rewrite", proof), ("weakened", weaker)]:
+                  candidate.write_text(body, encoding="utf-8")
+                  run("lake", "build", cwd=temp)
+                  axioms = run("lake", "env", "lean", "-DwarningAsError=true", "Audit.lean", cwd=temp)
+                  if axioms.count("does not depend on any axioms") != 3:
+                      raise RuntimeError(axioms)
+                  out = run("lake", "env", "lean", "-DwarningAsError=true", "ReviewedClaims.lean",
+                            cwd=temp, ok=label != "weakened")
+                  if label == "weakened" and not all(x in out for x in ("type mismatch", "Reservation.accept_if_fits")):
+                      raise RuntimeError(out)
+                  results[label] = {"lean_build": "passed", "axiom_audit": "passed",
+                                    "reviewed_types": "rejected as expected" if label == "weakened" else "passed"}
+              print(json.dumps(results, indent=2))
+          '@ | Set-Content -LiteralPath "$env:RUNNER_TEMP/verify-reviewed-types.py" -Encoding utf8
+          python -X utf8 -B "$env:RUNNER_TEMP/verify-reviewed-types.py"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run the native three-language reservation harness
+        shell: pwsh
+        run: |
+          rustc --version --verbose
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -X utf8 -B scripts/check_reservation_workflow.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
