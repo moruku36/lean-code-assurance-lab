@@ -16,6 +16,11 @@ Start with the Lean tutorial to read a proof, then try the tic-tac-toe project t
 | How could a proof be linked more closely to Rust source? | Son Ho and Jonathan Protzenko describe functional translation for a supported Rust fragment. The project documents its Charon front end and Lean backend. Record versions, accepted constructs and unsupported effects in each pilot. | [Aeneas paper, ICFP 2022](https://arxiv.org/abs/2206.07185) · [Aeneas toolchain](https://github.com/AeneasVerif/aeneas) |
 | How can we check an agent workflow without treating its plan as proof of execution? | Lean4Agent separates structural checks, contracts under explicit per-step assumptions, and checks of the observed run. See how this lab applies the distinction to checkpoint handoff. | [Lean4Agent, arXiv v3](https://arxiv.org/abs/2606.06523v3) · [Lab reading note](lean4agent.md) |
 
+## Related talks on AI-assisted code quality
+
+- Munetoshi Ishikawa, [「コード品質に 10+ 年注力してきた人」は、AI 時代に何を思うか](https://speakerdeck.com/munetoshi/gdg-devfest-tokyo-2026-code-quality-ja) (GDG DevFest Tokyo 2026, Japanese slides). The talk argues that coding agents can repeat existing anti-patterns and that important rules should be enforced by automated checks rather than left only in instructions.
+- **Connection to this lab:** The [three-language reservation pilot](lean4agent.md#three-language-reservation-pilot) checks a maintainer-reviewed behavioral rule by comparing Python, TypeScript, and Rust results against an executable Lean specification. The talk motivates that approach; it is not evidence for Lean's effectiveness or for the readability or maintainability of the implementations.
+
 ## The six references that started the lab
 
 | Reference | How to read it |
