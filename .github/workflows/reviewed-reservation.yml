@@ -1,0 +1,76 @@
+name: Reviewed reservation assurance
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows-reviewed-reservation:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Check out exact base revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: base-revision
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: base-revision
+          auto-config: 'false'
+          use-github-cache: 'false'
+      - name: Check reviewed model and theorem types
+        shell: pwsh
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $review = 'base-revision/reviewed/ReservationClaims.lean'
+          if (!(Test-Path -LiteralPath $review)) {
+            if ($env:GITHUB_EVENT_NAME -ne 'pull_request' -or
+                $env:GITHUB_HEAD_REF -ne 'review/reservation-claims-trusted-base' -or
+                $env:PR_BASE_SHA -ne 'b0fe9d10834d213316be0971ef8526a544df953b') { throw 'Reviewed contract missing from exact base' }
+            Write-Host 'Bootstrap only: no base-side contract exists yet; this is not trusted-base evidence.'
+            $review = 'candidate/reviewed/ReservationClaims.lean'
+          } else {
+            Write-Host 'Using the reviewed contract from the exact base revision:'
+            git -C base-revision rev-parse HEAD
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Push-Location base-revision
+          try {
+            $elan = Join-Path $env:USERPROFILE '.elan/bin/elan.exe'
+            $lean = (& $elan which lean | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Test-Path -LiteralPath $lean)) { throw 'Pinned Lean binary not found' }
+          } finally { Pop-Location }
+          "LEAN=$lean" >> $env:GITHUB_ENV
+          $temp = Join-Path $env:RUNNER_TEMP 'reviewed-reservation'
+          New-Item -Type Directory -Path $temp | Out-Null
+          Copy-Item -LiteralPath 'candidate/Reservation.lean' -Destination $temp
+          Copy-Item -LiteralPath $review -Destination (Join-Path $temp 'ReservationClaims.lean')
+          $env:LEAN_PATH = $temp
+          Push-Location $temp
+          try {
+            & $lean -DwarningAsError=true -o Reservation.olean Reservation.lean
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $lean -DwarningAsError=true ReservationClaims.lean
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Pop-Location }
+      - name: Replay native Python, TypeScript and Rust
+        shell: pwsh
+        working-directory: candidate
+        run: |
+          python -X utf8 -B scripts/check_reservation_workflow.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,6 @@
+# These paths define the review baseline or the mechanism that checks it.
+/reviewed/ @moruku36
+/.github/workflows/ @moruku36
+/.github/CODEOWNERS @moruku36
+/scripts/check_reservation_workflow.py @moruku36
+/lean-toolchain @moruku36
