@@ -53,6 +53,7 @@ python3 -B scripts/check_checkpoint_handoff.py
 ```
 
 The proofs cover the typed model. The executable checks separately cover the recorded parsing and file cases. Ordinary tests also caught the deliberately introduced errors; this is not evidence that Lean catches more defects in production.
+- **Reviewed theorem statements (trial):** The [November 30 report](docs/reviewed-claims-pilot.md) records a statement change the old checks missed and the native Windows replay (141 cases each in Python, TypeScript, and Rust). The proposed protected-baseline check is not enabled.
 
 ## Where the research goes next
 
