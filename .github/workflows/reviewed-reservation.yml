@@ -40,7 +40,7 @@ jobs:
           if (!(Test-Path -LiteralPath $review)) {
             if ($env:GITHUB_EVENT_NAME -ne 'pull_request' -or
                 $env:GITHUB_HEAD_REF -ne 'review/reservation-claims-trusted-base' -or
-                $env:PR_BASE_SHA -ne 'b0fe9d10834d213316be0971ef8526a544df953b') { throw 'Reviewed contract missing from exact base' }
+                $env:PR_BASE_SHA -ne 'a57f9b52cdd671d6bcd0f3f734b72a6e4e092476') { throw 'Reviewed contract missing from exact base' }
             Write-Host 'Bootstrap only: no base-side contract exists yet; this is not trusted-base evidence.'
             $review = 'candidate/reviewed/ReservationClaims.lean'
           } else {
