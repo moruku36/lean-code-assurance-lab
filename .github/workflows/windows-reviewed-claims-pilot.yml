@@ -21,11 +21,21 @@ jobs:
         with:
           auto-config: 'false'
           use-github-cache: 'false'
+      - name: Resolve native Lean executables
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:USERPROFILE '.elan/bin'
+          $lake = Join-Path $bin 'lake.exe'
+          $lean = Join-Path $bin 'lean.exe'
+          if (!(Test-Path -LiteralPath $lake) -or !(Test-Path -LiteralPath $lean)) { throw 'Elan executables not found' }
+          "PILOT_LAKE=$lake" >> $env:GITHUB_ENV
+          "LEAN=$lean" >> $env:GITHUB_ENV
       - name: Verify original, proof rewrite and weakened statement
         shell: pwsh
         run: |
           @'
           import json
+          import os
           import shutil
           import subprocess
           import tempfile
@@ -46,6 +56,7 @@ jobs:
             @Reservation.accepted_within_capacity
           """
           def run(*args, cwd, ok=True):
+              args = (os.environ["PILOT_LAKE"], *args[1:])
               p = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
                                  encoding="utf-8", errors="replace", timeout=120)
               if (p.returncode == 0) != ok:
