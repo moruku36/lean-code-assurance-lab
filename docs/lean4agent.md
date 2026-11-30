@@ -26,6 +26,8 @@ The default invocation uses the installed `lean`; set `LEAN` to its executable p
 
 This is a local, opt-in workflow, not a port of FormalAgentLib or LeanEvolve. Keep the candidate and oracle independent; freeze the inputs before editing. If a step or assumption fails, show where it failed and have the maintainer decide what to change. A finite replay is not a universal proof about Python or TypeScript, and a Lean proof about the typed model does not cover concurrency, production adapters, or the behavior of an agent. Do not use the authors' benchmark results as expected gains for this lab.
 
+> **November 30 follow-up / 追試:** The native Windows run matched 141 cases per language on one host. See the [reviewed-claims trial](reviewed-claims-pilot.md) for the new run and the draft statement check. / Windowsの同一環境で3言語各141件が一致した追試と、命題照合の試作をリンク先に記録しています。
+
 ## Three-language reservation pilot
 
 The checkpoint example above tests one workflow. The reservation pilot uses the same three-layer idea for a single, shared contract across Python, TypeScript, and Rust:
