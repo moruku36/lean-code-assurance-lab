@@ -1,0 +1,7 @@
+# Reservation review baseline
+
+`ReservationClaims.lean` is the maintainer-reviewed statement of the model and its three theorem types. The Windows workflow isolates its checkout from the proposed code and reads this file at the exact PR base commit. A bootstrap PR can test the proposed contract but is not evidence of protection. The three-language replay is separate, finite empirical evidence; it does not prove the executables.
+
+Before relying on the check as a merge gate, protect `main` against direct updates and require independent maintainer review of the contract, its workflow, and CODEOWNERS itself. AI branch-writing credentials must not be able to approve their own changes or bypass the rule. Do not treat a green result from a PR that changes the verification workflow as independent; review such changes separately. A sole owner cannot approve a PR authored by that same GitHub identity. Use a separate proposer identity or an independent reviewer before enabling a required approval that would block normal maintenance.
+
+The type comparisons allow alternative proof bodies but reject moving the exact-capacity boundary from `≤` to `<`. The separate model equation checks that changing a shared definition cannot silently change the meaning of all the checked theorem types. This small Lean pilot is not a sandbox for arbitrary metaprogramming and does not establish general semantic equivalence of independently written implementations. See the [Forall-Lean-Agent preprint](https://arxiv.org/abs/2610.00885) for the inspiration.
