@@ -4,6 +4,10 @@
 
 Can an AI agent use Lean to give a maintainer good reasons to trust a change to a Python, TypeScript or Rust service? This lab starts with one decision at a time. A maintainer states what must hold, an agent proposes a model and proof, and a repeatable check connects that model to the code people actually run.
 
+## Opt-in OSS contribution pilot
+
+Start with [the collect-only decision](docs/oss-collect-only-pilot.md): one manual run with a pinned contract, a Lean proof, and a check against actual Python behavior. It is not a required check or a submission gate.
+
 ## Start with a reservation
 
 A service has capacity 10, has already allocated 7 units, and receives a request for 3. It should accept and return 10. A request for 4 should be refused. A system that rejects every request would stay under capacity while being useless. The Lean specification therefore covers **both what must succeed and what must fail**.
