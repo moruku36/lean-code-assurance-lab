@@ -1,72 +1,78 @@
 # Lean Code Assurance Lab
 
-[English](README.md) · [全体設計](docs/architecture.ja.md) · [実験計画](docs/experiments.ja.md) · [参考文献](docs/sources.md)
+[English](README.md) · **日本語**  |  [自分で試す](#自分で試す) · [検証結果](#lean-4の検証結果) · [全体設計](docs/architecture.ja.md) · [参考文献](docs/sources.md)
 
-AIが書いたコードをサービスに取り込むとき、どこまでなら根拠を持って信頼できるか。この研究では、Python・TypeScript・Rustのコードから一つの判断を取り出し、人が決めた仕様をAIエージェントがLeanで記述します。証明した性質と実際のコードの動作を、それぞれ追試できる形で残します。
-
-## OSS貢献での試験運用
-
-まずは[収集専用モードの判定](docs/oss-collect-only-pilot.md)だけを手動で確認します。仕様の証明とPython実装との照合を分け、朝の運用やPRの承認フローは変えません。
-
-[MemWhaleの補完を4つのシェルで確かめた例](docs/memwhale-recap-completion.ja.md)では、Leanの証明を再実行し、実際の補完で初めて見つかった問題を追えます。
+AI が書いたコードをレビューするとき、Lean を使うと見逃していた不具合を発見できるでしょうか。このラボでは、サービスの判定を一つ取り出し、Lean でモデルの性質を証明します。次に、同じ入力を Python・TypeScript・Rust などの実装に渡し、モデルと答えが一致するかを調べます。
 
 ## 最初の題材は予約の上限
 
-定員が10、予約済みが7なら、3件の追加予約は受理して合計10を返し、4件なら拒否するのが仕様です。「定員を超えない」だけなら、全件を拒否するコードでも満たせます。そこで、**受理すべき条件と拒否すべき条件の両方**を書きました。
+**定員10枠のうち、予約済みは7枠。** あと3枠の申し込みは受け付け、4枠なら申し込み全体を断ります。
 
-| 知りたいこと | 根拠を確認する場所 |
+![7枠に3枠を足すと定員ちょうどの10枠で受理。4枠を足すと11枠になるため、4枠すべてを拒否。](docs/diagrams/capacity.ja.svg)
+
+「定員を超えない」という条件だけなら、すべての予約を断るコードでも守れます。そこで[予約の仕様](Reservation.lean)には、**どんなときに必ず受理するか**と、そのときに返すべき合計も書きました。
+
+## 証明と実装テストの違い
+
+![Lean では自然数の全入力についてモデルの3つの性質を証明。同じ定義を実行し、Python と TypeScript の出力を各518件で照合。](docs/diagrams/evidence.ja.svg)
+
+| [初回の実行記録](evidence/reservation-baseline.json) | 結果の読み方 |
 | --- | --- |
-| どの自然数を入力しても、受理後の予約数は定員以下か | [Leanが検査する3つの定理](Reservation.lean)と[依存する公理の検査](Audit.lean) |
-| Python・TypeScriptの実装も同じ答えを返すか | [各言語の実装](examples/reservation/)を[検証スクリプト](scripts/check.py)が各518入力で照合。満員ちょうどや大きな整数も含みます。 |
-| 検証方法は境界条件の誤りに気づけるか | わざと「満員ちょうど」を拒否する実装を用意し、Leanの答えと食い違う入力を出力します。 |
+| [3つの定理](Reservation.lean)・[公理の検査](Audit.lean) | 受理・拒否の条件と、受理後の合計が定員以下になることをモデル上で証明しました。3定理とも依存する公理はありませんでした。 |
+| [Python と TypeScript](examples/reservation/) で各518件一致 | 3つの入力がそれぞれ0〜7の全512通りと、大きな整数を使う境界の6例で、Lean の答えと一致しました。 |
+| [意図的に誤りを入れた対照](scripts/check.py)で40件の不一致 | `≤` を `<` に変えると満員ちょうどの予約を断ってしまいます。最初の不一致は `(定員, 予約済み, 申込数) = (0, 0, 0)`。Lean は 0 を返し、対照は拒否しました。 |
 
-```mermaid
-flowchart TD
-    C["人が確認した要件と入力範囲"] --> M["実行できるLean仕様"]
-    M --> P["Leanが全入力について定理を検査"]
-    M --> O["同じ仕様を固定入力で実行"]
-    I["Python・TypeScriptの実装"] --> D["出力を照合"]
-    O --> D
-    P --> R["証明・具体例・前提を確認"]
-    D --> R
-```
+**保証の範囲**は、証明では1回の申し込みを扱うモデル、実装テストでは照合した入力までです。API での入力変換、同時予約、本番環境での動作には別の検証が必要です。[保証範囲の読み方](docs/architecture.ja.md)
 
 ## 自分で試す
 
-Elanを含むLean環境、Python 3.10以上、Node.js 24以上を用意し、リポジトリのルートで次のコマンドを実行します。初回は固定版のLeanを取得することがあります。証明のビルド、公理の確認、2言語との照合が終わると、結果がJSONで表示されます。[Lean公式インストール手順](https://lean-lang.org/install/)
+[Elan を含む Lean 環境](https://lean-lang.org/install/)、Python 3.10 以上、Node.js 24 以上を用意し、リポジトリのルートで実行します。初回は[指定バージョンの Lean](lean-toolchain)を取得することがあります。
 
 ```sh
 python scripts/check.py
 ```
 
-Pythonのコマンド名が `python3` の環境では `python3 scripts/check.py` で実行できます。初回の公開実行では3定理が通り、両言語で各518件が一致し、境界を間違えた対照では40件の不一致が出ました。[記録したJSON](evidence/reservation-baseline.json)・[CIの実行履歴](https://github.com/moruku36/lean-code-assurance-lab/actions/workflows/assurance.yml)・[予約の例を読み解く手順](docs/walkthrough.ja.md)
+環境に応じて `python3` を使ってください。[検証スクリプト](scripts/check.py)がモデルをビルドし、公理の検査と出力の照合を行います。結果の JSON では、公理への依存を `model_claim_axioms`、一致件数を `matching_rows`、対照実験を `negative_control` で確認できます。
+
+[証明を順に読む](docs/walkthrough.ja.md) · [Linux の実行履歴](https://github.com/moruku36/lean-code-assurance-lab/actions/workflows/assurance.yml) · [Windows の検査手順](.github/workflows/reviewed-reservation.yml)
 
 ## Lean 4の検証結果
 
-- **レビュー比較**：[初回の未見比較](docs/stage-1-lean-pilot-results.md#日本語)の6件では、Leanを追加しても検出は増えませんでした。標準レビューにはまだ入れません。
-- **巨大整数とページ分割**：[チェックポイントの検証](docs/checkpoint-page.ja.md)では、各言語54件のページ要求と、言語をまたぐ12件の走査が一致しました。ファイルの内容が変わると、古いカーソルは拒否されます。
-- **一括走査**：合成データ1,000行の[実験](docs/checkpoint-walk.ja.md)では、同じ28ページを返しながら、Linuxでのファイルを開く回数が**28回から1回**になりました。処理時間は測っていません。
-- **カーソルの引き継ぎ**：[Python・TypeScript間の40件](docs/checkpoint-handoff.ja.md)が期待値と一致しました。キーは十進文字列のまま渡します。JavaScriptの `Number` に変換すると丸められ、ファイルのハッシュが正しくても読んだ行が再表示される場合があります。
-- **エージェントの検証ハーネス**：[Lean4Agentの論文メモ](docs/lean4agent.md#日本語)に、手順の構造・人が確認した条件・チェックポイントの実行結果を分けて見る考え方を整理しました。
-- **Python・TypeScript・Rust**：[3言語共通の予約ハーネス](docs/lean4agent.md#3言語の共通検証)を追加。実行手順・Leanの仕様・各言語の出力を分けて確認し、2台での照合で各141件が一致しました。
+**Lean を加えると検出数は増えたか？**  [未見の変更6件を使った比較](docs/stage-1-lean-pilot-results.md#日本語)では、通常のテストだけでも、Lean を加えても、不具合3件をすべて検出し、正しい変更3件をすべて受け入れました。この小規模な比較で、**Lean による追加検出は0件**でした。[次の比較実験の設計](docs/experiments.ja.md)
 
-Lean 4.19.0、Python、Node.jsを用意して、リポジトリのルートで再現できます。
+### 実装とレビュー
+
+| 題材 | 記録された結果 |
+| --- | --- |
+| [3言語での予約判定](docs/lean4agent.md#3言語の共通検証) | 入力を符号なし64ビット整数にそろえ、Python・TypeScript・Rust で**各141件**が一致しました。2台に分けた実験と[Windows 1台での追試](docs/reviewed-claims-pilot.md#日本語まとめ)で同じ結果でした。 |
+| [レビュー済みの命題との照合](reviewed/README.md) | 以前の検査では命題の変更を見逃しました。現在の[Windows CI](.github/workflows/reviewed-reservation.yml)は、PR の比較元にある[契約](reviewed/ReservationClaims.lean)とモデルの定義・定理の型を照合します。独立したレビューを必須にするには別途設定が必要です。 |
+| [MemWhale のシェル補完](docs/memwhale-recap-completion.ja.md) | `mw recap --json` の後に空白を入れると、日付の候補が2つ残るのが正解です。この例を含め、Bash・Fish・PowerShell・Zsh で**各20件すべて**が一致しました。 |
+
+### チェックポイントのページ分割
+
+| 題材 | 記録された結果 |
+| --- | --- |
+| [巨大整数とページ分割](docs/checkpoint-page.ja.md) | **各言語54件**のページ要求と、言語を交互に切り替える**12通り**の走査が一致しました。ファイルの内容が変わると、古いカーソルを拒否しました。 |
+| [ファイルの一括走査](docs/checkpoint-walk.ja.md) | 合成データ1,000行から同じ28ページを取得。Linux でファイルを開く回数が**28回から1回**に減りました。処理時間は測っていません。 |
+| [カーソルの引き継ぎ](docs/checkpoint-handoff.ja.md) | **40件**が期待値と一致しました。十進文字列のキーを JavaScript の `Number` に変換すると丸めが起き、ファイルのハッシュが正しくても同じ行が再表示される例がありました。 |
+
+<details>
+<summary>チェックポイントの実験を再現する</summary>
+
+比較元のコミットを参照するため、履歴を含めてクローンします。Lean 4.19.0 が使える環境でリポジトリのルートから実行してください。Linux でファイルを開く回数も測るには、2つ目のコマンドに `--linux-file-events` を付けます。
 
 ```sh
-python3 -B scripts/check_checkpoint_page.py
-python3 -B scripts/check_checkpoint_walk.py
-python3 -B scripts/check_checkpoint_handoff.py
+python -B scripts/check_checkpoint_page.py
+python -B scripts/check_checkpoint_walk.py
+python -B scripts/check_checkpoint_handoff.py
 ```
 
-証明の対象は型付きモデルです。パースやファイルの振る舞いは別途、具体例で検証しました。意図的に入れた誤りは通常のテストでも検出でき、本番でLeanの検出力が上がると分かったわけではありません。
-- **命題の照合（試作）**：[11月30日の検証記録](docs/reviewed-claims-pilot.md#日本語まとめ)に、従来の検証では見逃した命題変更と、Windowsでの3言語各141件の検証をまとめました。照合基準の保護と自動チェックの導入は未反映です。
+[実行記録](evidence/) · [Lean4Agent の論文と検証手順](docs/lean4agent.md#日本語)
+
+</details>
 
 ## 自分のサービスへの進め方
 
-| 対象 | このリポジトリでできること |
-| --- | --- |
-| Python・TypeScript | 両言語で予約・チェックポイントの例を再現できます。開発用の例と、今後の未見比較は分けて扱います。[実験計画](docs/experiments.ja.md) |
-| Rust | 固定長整数を使う小さな関数を選び、AeneasでLeanに変換する実験を計画しています。[変換時に確認する前提](docs/architecture.ja.md) |
-| 既存サービス | 一つの判定関数とその版、入力の契約、匿名化した例を持ち込む手順があります。[エージェントへの指示](AGENTS.md) |
-
-今回の証拠が届くのは、モデルに書いた性質と、照合した入力での実装の振る舞いまでです。APIでの入力変換、同時予約、保守性、サービス全体のセキュリティには別の検証が必要です。[保証範囲の読み方](docs/architecture.ja.md)
+- **準備済み・未実行**　[OSS 貢献の収集専用モード](docs/oss-collect-only-pilot.md)では、Python の判定を一つだけ手動で確認する計画です。投稿や PR の承認には使いません。
+- **計画中**　[Aeneas による Rust コードの変換](docs/architecture.ja.md)で、ソースと証明を結び付ける予定です。現在の Rust 実験では出力を照合しています。
+- **既存サービスで試すには**　判定関数とその版、入力範囲を固定し、受理と拒否の両方について匿名化した例を用意します。[エージェントへの指示](AGENTS.md) · [実験計画](docs/experiments.ja.md)

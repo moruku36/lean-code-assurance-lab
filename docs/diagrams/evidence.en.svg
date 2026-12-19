@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="342" viewBox="0 0 920 342" role="img" aria-labelledby="title desc" lang="en" font-family="Arial, Meiryo, Yu Gothic, sans-serif">
+  <title id="title">One Lean definition, two checks</title>
+  <desc id="desc">Lean checks three theorems over natural numbers. The compiled model also supplies expected answers for 518 examples per language.</desc>
+  <rect x="0" y="0" width="920" height="342" rx="16" fill="#f5f8fc"/>
+  <rect x="228" y="12" width="464" height="65" rx="12" fill="#142941"/>
+  <text x="460" y="39" fill="#ffffff" font-size="23" font-weight="bold" text-anchor="middle">Reservation.reserve</text>
+  <text x="460" y="64" fill="#d7e6f7" font-size="18" text-anchor="middle">Executable Lean definition</text>
+  <path d="M460 77V94H234V113m-7-7 7 7 7-7M460 94H686V113m-7-7 7 7 7-7" stroke="#465d77" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="16" y="120" width="436" height="208" rx="13" fill="#e5eeff"/>
+  <text x="38" y="155" fill="#204d9c" font-size="25" font-weight="bold" text-anchor="start">Model proof</text>
+  <text x="38" y="184" fill="#37526d" font-size="20" text-anchor="start">All natural-number inputs</text>
+  <path d="M38 200h392" stroke="#bbcfed" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="43" cy="226" r="4" fill="#204d9c"/>
+  <text x="58" y="233" fill="#142941" font-size="19" text-anchor="start">Accept if the request fits</text>
+  <circle cx="43" cy="262" r="4" fill="#204d9c"/>
+  <text x="58" y="269" fill="#142941" font-size="19" text-anchor="start">Refuse if it exceeds capacity</text>
+  <circle cx="43" cy="298" r="4" fill="#204d9c"/>
+  <text x="58" y="305" fill="#142941" font-size="19" text-anchor="start">Every accepted total is within capacity</text>
+  <rect x="468" y="120" width="436" height="208" rx="13" fill="#e0f6ef"/>
+  <text x="490" y="155" fill="#006554" font-size="25" font-weight="bold" text-anchor="start">Implementation tests</text>
+  <text x="490" y="184" fill="#37526d" font-size="20" text-anchor="start">518 fixed inputs per language</text>
+  <path d="M490 200h392" stroke="#aadacf" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="495" cy="226" r="4" fill="#006554"/>
+  <text x="510" y="233" fill="#142941" font-size="19" text-anchor="start">Run Lean to get expected results</text>
+  <circle cx="495" cy="262" r="4" fill="#006554"/>
+  <text x="510" y="269" fill="#142941" font-size="19" text-anchor="start">Run Python and TypeScript</text>
+  <circle cx="495" cy="298" r="4" fill="#006554"/>
+  <text x="510" y="305" fill="#142941" font-size="19" text-anchor="start">Compare each result with Lean</text>
+</svg>
