@@ -8,6 +8,8 @@ Can an AI agent use Lean to give a maintainer good reasons to trust a change to 
 
 Start with [the collect-only decision](docs/oss-collect-only-pilot.md): one manual run with a pinned contract, a Lean proof, and a check against actual Python behavior. It is not a required check or a submission gate.
 
+[MemWhale shell completion](docs/memwhale-recap-completion.ja.md) (in Japanese) shows how to replay the Lean proof and what testing four shells revealed.
+
 ## Start with a reservation
 
 A service has capacity 10, has already allocated 7 units, and receives a request for 3. It should accept and return 10. A request for 4 should be refused. A system that rejects every request would stay under capacity while being useless. The Lean specification therefore covers **both what must succeed and what must fail**.
