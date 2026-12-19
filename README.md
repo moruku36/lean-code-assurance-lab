@@ -1,72 +1,78 @@
 # Lean Code Assurance Lab
 
-[日本語](README.ja.md) · [Architecture](docs/architecture.md) · [Research plan](docs/experiments.md) · [Reading list](docs/sources.md)
+**English** · [日本語](README.ja.md)  |  [Run the example](#replay-it) · [Results](#lean-4-results-so-far) · [Architecture](docs/architecture.md) · [Reading list](docs/sources.md)
 
-Can an AI agent use Lean to give a maintainer good reasons to trust a change to a Python, TypeScript or Rust service? This lab starts with one decision at a time. A maintainer states what must hold, an agent proposes a model and proof, and a repeatable check connects that model to the code people actually run.
-
-## Opt-in OSS contribution pilot
-
-Start with [the collect-only decision](docs/oss-collect-only-pilot.md): one manual run with a pinned contract, a Lean proof, and a check against actual Python behavior. It is not a required check or a submission gate.
-
-[MemWhale shell completion](docs/memwhale-recap-completion.ja.md) (in Japanese) shows how to replay the Lean proof and what testing four shells revealed.
+Can Lean help reviewers catch mistakes in AI-generated code? This lab takes one decision at a time, proves a rule about a Lean model, then runs the same inputs through real implementations in Python, TypeScript or Rust.
 
 ## Start with a reservation
 
-A service has capacity 10, has already allocated 7 units, and receives a request for 3. It should accept and return 10. A request for 4 should be refused. A system that rejects every request would stay under capacity while being useless. The Lean specification therefore covers **both what must succeed and what must fail**.
+**Seven of ten places are booked.** A request for three should fill the last places. A request for four should be refused in full.
 
-| Question | Where to see the evidence |
+![Seven places are booked. Adding three reaches the limit of ten and succeeds. Adding four would reach eleven, so the entire request is refused.](docs/diagrams/capacity.en.svg)
+
+“Never exceed capacity” sounds like a good rule. A function that rejects every request satisfies it too. That is why [the specification](Reservation.lean) also says **when the service must accept** and exactly which total it must return.
+
+## What the proof covers
+
+![Lean checks three claims about the model for all natural numbers. A separate test compares the compiled definition with Python and TypeScript on 518 inputs each.](docs/diagrams/evidence.en.svg)
+
+| Evidence from the [first recorded run](evidence/reservation-baseline.json) | How to read it |
 | --- | --- |
-| Does every accepted reservation respect capacity, for all natural-number inputs? | [Three theorems checked by Lean](Reservation.lean) and [their axiom audit](Audit.lean) |
-| Do the actual Python and TypeScript functions agree with the executable model? | [Both implementations](examples/reservation/) and [the runner](scripts/check.py) compare 518 fixed input triples per language, including exact fills and large integers. |
-| Would the comparison notice a realistic mistake? | The runner changes the inclusive boundary to a strict one in a control implementation and prints a concrete disagreement. |
+| [Three theorems](Reservation.lean) · [Axiom audit](Audit.lean) | Lean checked acceptance, refusal and the capacity bound for the model. The audit reported no axiom dependencies for these claims. |
+| [Python and TypeScript](examples/reservation/) · 518 matches each | All 512 triples with values from 0 to 7, plus six large-integer cases, agreed with the executable Lean definition. |
+| [Deliberately incorrect version](scripts/check.py) · 40 differences | Changing `≤` to `<` rejects exact fills. The first disagreement was `(0, 0, 0)`. Lean returned zero and the altered version refused. |
 
-```mermaid
-flowchart TD
-    C["Reviewed rule and input domain"] --> M["Executable Lean specification"]
-    M --> P["Lean checks the universal claims"]
-    M --> O["Oracle runs on fixed inputs"]
-    I["Python or TypeScript implementation"] --> D["Compare actual outputs"]
-    O --> D
-    P --> R["Review the proof, cases and assumptions"]
-    D --> R
-```
+**Scope.** The proof applies to a single request in the model. The implementation results cover the tested inputs. API parsing, simultaneous writes and production behavior need separate tests. [Evidence boundaries](docs/architecture.md)
 
 ## Replay it
 
-Install Lean with Elan, Python 3.10+ and Node.js 24+. From the repository root, run the following command. It builds the pinned Lean toolchain's project, inspects the proof dependencies, runs both implementations and prints a JSON evidence record. The first build can download Lean. [Lean installation](https://lean-lang.org/install/)
+Install [Lean via Elan](https://lean-lang.org/install/), Python 3.10+ and Node.js 24+. Run this from the repository root. Elan may download the [pinned Lean version](lean-toolchain) on the first run.
 
 ```sh
 python scripts/check.py
 ```
 
-On systems where Python is named `python3`, use `python3 scripts/check.py`. The first public run checked all three theorems, matched 518 cases per language and detected the incorrect boundary in 40 cases. Read the [recorded JSON](evidence/reservation-baseline.json), [current CI runs](https://github.com/moruku36/lean-code-assurance-lab/actions/workflows/assurance.yml) or the [guided walkthrough](docs/walkthrough.md).
+Use `python3` if needed. The [runner](scripts/check.py) builds the model, checks the theorem dependencies and compares outputs. In its JSON report, read `model_claim_axioms`, `matching_rows` and `negative_control` separately.
+
+[Walk through the proof](docs/walkthrough.md) · [Linux replay logs](https://github.com/moruku36/lean-code-assurance-lab/actions/workflows/assurance.yml) · [Windows review checks](.github/workflows/reviewed-reservation.yml)
 
 ## Lean 4 results so far
 
-- **Reviewer comparison:** The [first held-out pilot](docs/stage-1-lean-pilot-results.md) found no additional defects with Lean across six revisions. Lean is not a default review requirement.
-- **Exact pagination:** The [checkpoint case](docs/checkpoint-page.md) matched 54 page requests per language and 12 alternating traversals. A changed snapshot rejects the old cursor.
-- **One-buffer traversal:** On a synthetic 1,000-row fixture, the [opt-in walk](docs/checkpoint-walk.md) returned the same 28 pages with **one file open instead of 28** on Linux. This is not a wall-clock benchmark.
-- **Cursor handoff:** [40 Python/TypeScript handoffs](docs/checkpoint-handoff.md) matched the reference. Keep cursor keys as decimal strings: converting them to JavaScript `Number` can round a key and replay a row even with the correct snapshot hash.
-- **Agent workflow harness:** The [Lean4Agent reading note](docs/lean4agent.md) maps workflow structure, reviewed contracts, and observed checkpoint execution to separate checks.
-- **Python / TypeScript / Rust:** The [shared reservation harness](docs/lean4agent.md#three-language-reservation-pilot) separates stage checks, Lean proofs and each runtime's output. The first split-host run matched 141 cases per language.
+**Did Lean find more bugs?** In the [six-revision pilot](docs/stage-1-lean-pilot-results.md), both reviewers found all three defects and accepted all three valid changes. Adding Lean found **no additional defects** in this small comparison. The [research plan](docs/experiments.md) describes how to test that question on fresh cases.
 
-Run the checkpoint checks from the repository root with Lean 4.19.0, Python and Node.js:
+### Implementations and review
+
+| Case | Recorded result |
+| --- | --- |
+| [Three-language reservations](docs/lean4agent.md#three-language-reservation-pilot) | Python, TypeScript and Rust matched **141 cases each** on a shared unsigned 64-bit input domain. The [Windows replay](docs/reviewed-claims-pilot.md) repeated the split-host result. |
+| [Reviewed claims](reviewed/README.md) | An earlier check missed a change to a theorem statement. The [Windows PR workflow](.github/workflows/reviewed-reservation.yml) now checks the model and theorem types against the [contract at the PR base](reviewed/ReservationClaims.lean). Enforcing independent review requires repository settings. |
+| [MemWhale shell completion](docs/memwhale-recap-completion.ja.md) (Japanese) | After `mw recap --json` and a space, two date flags should remain. Bash, Fish, PowerShell and Zsh each matched **20/20** cases. |
+
+### Checkpoint pagination
+
+| Case | Recorded result |
+| --- | --- |
+| [Exact pagination](docs/checkpoint-page.md) | **54 requests per language** and **12 alternating traversals** matched the reference. Both implementations rejected a stale cursor after the snapshot changed. |
+| [One-buffer traversal](docs/checkpoint-walk.md) | The same **28 pages** from 1,000 synthetic rows took **one file open instead of 28** on Linux. Elapsed time was not measured. |
+| [Cursor handoff](docs/checkpoint-handoff.md) | **40 handoffs** matched. Converting a decimal key to JavaScript `Number` could round it and repeat a row even with the correct snapshot hash. |
+
+<details>
+<summary>Replay the checkpoint experiments</summary>
+
+Use a full Git clone so the scripts can read the baseline revisions. Run each command from the repository root with Lean 4.19.0 on your path. To count file opens on Linux, add `--linux-file-events` to the second command.
 
 ```sh
-python3 -B scripts/check_checkpoint_page.py
-python3 -B scripts/check_checkpoint_walk.py
-python3 -B scripts/check_checkpoint_handoff.py
+python -B scripts/check_checkpoint_page.py
+python -B scripts/check_checkpoint_walk.py
+python -B scripts/check_checkpoint_handoff.py
 ```
 
-The proofs cover the typed model. The executable checks separately cover the recorded parsing and file cases. Ordinary tests also caught the deliberately introduced errors; this is not evidence that Lean catches more defects in production.
-- **Reviewed theorem statements (trial):** The [November 30 report](docs/reviewed-claims-pilot.md) records a statement change the old checks missed and the native Windows replay (141 cases each in Python, TypeScript, and Rust). The proposed protected-baseline check is not enabled.
+[Recorded results](evidence/) · [Lean4Agent workflow notes](docs/lean4agent.md)
+
+</details>
 
 ## Where the research goes next
 
-| Track | What you can use here |
-| --- | --- |
-| Python and TypeScript | Runnable reservation and checkpoint examples. The [research plan](docs/experiments.md) separates development cases from future held-out review comparisons. |
-| Rust | A planned pilot on one safe, fixed-width function using Aeneas. The [architecture](docs/architecture.md) describes which translation assumptions a source-level claim would inherit. |
-| An existing service | A protocol for bringing in one versioned decision function, its input contract and sanitized examples. The [agent instructions](AGENTS.md) define what counts as evidence. |
-
-A passing run supports the named properties of the model and agreement on the recorded cases. The production adapter, concurrency, code readability and broader security each need their own claim or review. [Evidence boundaries](docs/architecture.md)
+- **Prepared, not run** · The [collect-only pilot](docs/oss-collect-only-pilot.md) covers one Python decision for OSS contributions. It is an optional review exercise with no submission authority.
+- **Planned** · [Rust source translation with Aeneas](docs/architecture.md#language-adapters) would connect a proof to translated code. The existing Rust experiment compares outputs.
+- **Bring a service** · Pin one function and revision, state the input domain, then supply sanitized examples of both acceptance and refusal. [Agent instructions](AGENTS.md) · [Study protocol](docs/experiments.md)
